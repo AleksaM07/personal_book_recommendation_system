@@ -1,0 +1,154 @@
+You don’t need to do it by hand. You need to decide what “comprehensive” means for your use case, then derive most KPIs automatically. There is no ready-made “book KPI oracle”.
+
+Below is the only realistic, scalable way people enrich book datasets.
+
+1. First: what raw inputs you must have
+
+If you don’t have at least one of these, enrichment is limited.
+
+ISBN (best)
+
+Title + author (acceptable)
+
+Full text (rare but powerful)
+
+User interactions (ratings, reads, shelves, downloads)
+
+Without these → no meaningful KPIs. Period.
+
+2. KPI layers you can actually compute (not scrape by hand)
+A. Bibliographic / structural KPIs (fully automatable)
+
+Derived from metadata.
+
+Author count
+
+Book age (current_year − publication_year)
+
+Edition count
+
+Language count
+
+Subject entropy (diversity of tags)
+
+Series membership (binary / index)
+
+Publisher frequency rank
+
+These are deterministic, zero ML.
+
+B. Popularity & exposure KPIs (proxy-based, not “truth”)
+
+You won’t get sales numbers for free. You approximate.
+
+Examples:
+
+Rating count percentile (within genre / year)
+
+Popularity score = log(ratings + 1)
+
+Longevity score = ratings per year
+
+Download velocity (if Gutenberg-like)
+
+Shelf penetration (if shelves/tags exist)
+
+These are relative KPIs, not absolute.
+
+C. Text-derived KPIs (this is where enrichment explodes)
+
+If you have full text or even long descriptions.
+
+Automatically computable:
+
+Readability (Flesch, Dale–Chall)
+
+Lexical richness (type-token ratio)
+
+Sentence complexity
+
+Dialogue ratio
+
+Passive voice %
+
+Topic distribution (LDA / embeddings)
+
+Emotional variance (sentiment over chapters)
+
+Stylistic fingerprints (author clustering)
+
+This replaces manual genre tagging almost entirely.
+
+D. Semantic / embedding-based KPIs
+
+This is modern enrichment. No scraping. No hand work.
+
+Genre similarity score (embedding distance to genre centroids)
+
+Novelty score (distance from corpus mean)
+
+Cross-genre overlap
+
+Author consistency index
+
+Influence graph (book-to-book similarity network)
+
+You compute embeddings once. Everything else is math.
+
+E. Temporal & comparative KPIs
+
+Only need publication year + any popularity proxy.
+
+Ahead-of-its-time score
+
+Trend alignment (topics vs year norms)
+
+Cohort performance (book vs same-year peers)
+
+Survival curve (still read X years later)
+
+3. What you cannot get for free (be honest)
+
+These require paid data or insider access:
+
+Sales volume
+
+Revenue
+
+Marketing spend
+
+True readership size
+
+Demographic reach
+
+Anyone claiming otherwise is lying.
+
+4. Practical enrichment pipeline (realistic, not theory)
+
+Normalize identifiers (ISBN / title-author hashing)
+
+Pull one open metadata source (only once)
+
+Generate:
+
+Structural KPIs (SQL / pandas)
+
+Text KPIs (NLP batch jobs)
+
+Embeddings (once, cached)
+
+Store KPIs as features, not labels
+
+Never manually tag again
+
+Manual enrichment does not scale past ~200 books. Professionals don’t do it.
+
+5. If you tell me:
+
+what your dataset currently contains (columns)
+
+whether you have text or just metadata
+
+what the KPIs are for (analysis, ML, recommendation, thesis)
+
+I’ll give you a concrete KPI schema + exact formulas, no fluff, no scraping, no hand labeling.

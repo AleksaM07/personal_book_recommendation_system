@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+data/raw/*.jsonl
+data/processed/
+artifacts/
+reports/*.md
+reports/*.json
+*.duckdb
+*.duckdb.wal
+.prefect/
+

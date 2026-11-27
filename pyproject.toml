@@ -1,0 +1,47 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "personal-book-recommender"
+version = "0.1.0"
+description = "Local ETL and explainable personal book recommendations"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "duckdb>=1.1,<2",
+    "joblib>=1.4,<2",
+    "numpy>=1.26,<3",
+    "pandas>=2.2,<4",
+    "requests>=2.32,<3",
+    "rich>=13.9,<15",
+    "scikit-learn>=1.5,<2",
+]
+
+[project.optional-dependencies]
+orchestration = ["prefect>=3.6,<4"]
+dev = [
+    "pytest>=8.3,<10",
+    "ruff>=0.8,<1",
+]
+
+[project.scripts]
+books = "book_recommender.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/book_recommender"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+"flows/book_etl_flow.py" = ["E402"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
