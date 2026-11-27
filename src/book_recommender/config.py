@@ -16,6 +16,7 @@ class Settings:
     project_root: Path = PROJECT_ROOT
     csv_path: Path = PROJECT_ROOT / "goodreads_library_export.csv"
     raw_api_path: Path = PROJECT_ROOT / "data" / "raw" / "open_library.jsonl"
+    goodreads_latest_path: Path = PROJECT_ROOT / "data" / "raw" / "goodreads_latest.csv"
     database_path: Path = PROJECT_ROOT / "data" / "processed" / "books.duckdb"
     artifact_dir: Path = PROJECT_ROOT / "artifacts"
     report_dir: Path = PROJECT_ROOT / "reports"

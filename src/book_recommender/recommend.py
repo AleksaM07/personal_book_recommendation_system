@@ -50,7 +50,12 @@ SERBIAN_CONCEPTS = {
     "zmajevi": "dragons",
     "politika": "politics",
     "likovi": "characters",
+    "likove": "characters",
+    "jake": "strong",
     "akcija": "action",
+    "političke": "politics",
+    "politicke": "politics",
+    "spletke": "intrigue",
     "klasik": "classic",
     "kratka": "short",
     "kratko": "short",
@@ -77,6 +82,16 @@ STOPWORDS = {
     "the",
     "a",
     "an",
+}
+GENRE_ANCHORS = {
+    "fantasy",
+    "science fiction",
+    "mystery",
+    "crime",
+    "romance",
+    "horror",
+    "historical",
+    "dystopia",
 }
 
 
@@ -114,6 +129,34 @@ def normalize_preference_text(user_input: str) -> str:
     if "naucna" in concepts or "naučna" in concepts:
         concepts.extend(["science", "fiction"])
     return " ".join(dict.fromkeys(concepts)).strip()
+
+
+def build_candidate_queries(user_input: str) -> list[str]:
+    """Build broad API queries; local vectors handle the precise ranking."""
+    normalized = unicodedata.normalize("NFKC", user_input).lower()
+    words = re.findall(r"[\wčćžšđ]+", normalized, flags=re.UNICODE)
+    translations = [
+        SERBIAN_CONCEPTS[word] for word in words if word in SERBIAN_CONCEPTS
+    ]
+    concepts = list(dict.fromkeys(translations))
+    if not concepts:
+        concepts = normalize_preference_text(user_input).split()
+    if not concepts:
+        raise ValueError("Preference input nema prepoznatljive pojmove")
+
+    anchor = next((value for value in concepts if value in GENRE_ANCHORS), concepts[0])
+    modifiers = [
+        value
+        for value in concepts
+        if value != anchor and value not in {"strong", "characters", "action"}
+    ]
+    queries: list[str] = []
+    if modifiers:
+        queries.append(f"{modifiers[0]} {anchor}")
+    if len(modifiers) > 1:
+        queries.append(f"{anchor} {modifiers[1]}")
+    queries.append(anchor)
+    return list(dict.fromkeys(queries))[:3]
 
 
 def prepare_candidates(api_records: list[dict[str, Any]]) -> pd.DataFrame:

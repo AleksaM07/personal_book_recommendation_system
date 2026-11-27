@@ -1,6 +1,7 @@
 import pandas as pd
 
 from book_recommender.recommend import (
+    build_candidate_queries,
     exclude_known_books,
     normalize_preference_text,
     recommend_three,
@@ -12,6 +13,14 @@ def test_serbian_preference_adds_english_concepts() -> None:
     assert "fantasy" in normalized
     assert "magic" in normalized
     assert "dark" in normalized
+
+
+def test_candidate_queries_are_broad_and_english() -> None:
+    queries = build_candidate_queries(
+        "Želim mračnu fantastiku, jake likove i političke spletke"
+    )
+
+    assert queries == ["dark fantasy", "fantasy politics", "fantasy"]
 
 
 def test_exclude_known_books_matches_title_and_author() -> None:

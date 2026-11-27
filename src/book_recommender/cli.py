@@ -4,19 +4,22 @@ from __future__ import annotations
 
 import argparse
 import logging
+import shutil
 import sys
 from pathlib import Path
 
+import requests
 from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
 from book_recommender.api import OpenLibraryClient
 from book_recommender.config import Settings
+from book_recommender.extract import load_goodreads_csv
 from book_recommender.pipeline import run_etl
 from book_recommender.recommend import (
+    build_candidate_queries,
     exclude_known_books,
-    normalize_preference_text,
     prepare_candidates,
     recommend_three,
 )
@@ -24,6 +27,7 @@ from book_recommender.report import write_recommendation_report
 from book_recommender.storage import read_table
 
 CONSOLE = Console()
+ERROR_CONSOLE = Console(stderr=True)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -55,6 +59,32 @@ def build_parser() -> argparse.ArgumentParser:
         help="Dozvoli slanje ovog unosa Open Library Search API-ju",
     )
     recommend.add_argument("--candidate-limit", type=int, default=70)
+
+    import_goodreads = subparsers.add_parser(
+        "import-goodreads",
+        help="Uvezi svež Goodreads CSV export i pokreni ETL",
+    )
+    import_goodreads.add_argument(
+        "csv",
+        type=Path,
+        help="Putanja do CSV-a preuzetog sa Goodreads Import & Export stranice",
+    )
+    import_goodreads.add_argument(
+        "--output",
+        type=Path,
+        default=Settings().goodreads_latest_path,
+        help="Projektna putanja na kojoj se čuva najnoviji snapshot",
+    )
+    import_goodreads.add_argument(
+        "--no-etl",
+        action="store_true",
+        help="Samo napravi CSV, bez automatskog ETL-a",
+    )
+    import_goodreads.add_argument(
+        "--allow-openlibrary",
+        action="store_true",
+        help="Tokom ETL-a obogati nove ISBN-ove preko Open Library API-ja",
+    )
     return parser
 
 
@@ -101,8 +131,14 @@ def command_recommend(args: argparse.Namespace) -> None:
     settings = Settings()
     library = read_table(settings.database_path, "books")
     client = OpenLibraryClient(settings.api_contact)
-    query = normalize_preference_text(args.preference)
-    raw_candidates = client.search(query, limit=args.candidate_limit)
+    CONSOLE.print(
+        "[dim]Pretražujem Open Library i rangiram kandidate (obično 2–20 s)...[/dim]"
+    )
+    queries = build_candidate_queries(args.preference)
+    per_query_limit = max(20, min(50, args.candidate_limit // len(queries)))
+    raw_candidates = []
+    for query in queries:
+        raw_candidates.extend(client.search(query, limit=per_query_limit))
     candidates = exclude_known_books(library, prepare_candidates(raw_candidates))
     recommendations = recommend_three(library, candidates, args.preference)
     markdown_path, _ = write_recommendation_report(
@@ -135,8 +171,38 @@ def command_recommend(args: argparse.Namespace) -> None:
     CONSOLE.print(f"[dim]Sačuvano u {markdown_path}[/dim]")
 
 
+def command_import_goodreads(args: argparse.Namespace) -> None:
+    """Validate a Goodreads export, snapshot it, and optionally run the ETL."""
+    settings = Settings()
+    source_path = args.csv.expanduser().resolve()
+    library = load_goodreads_csv(source_path)
+    output_path = args.output.expanduser().resolve()
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    if source_path != output_path:
+        shutil.copy2(source_path, output_path)
+    CONSOLE.print(
+        f"[green]Goodreads export validiran i sačuvan:[/green] {output_path}\n"
+        f"Knjige: {len(library)}"
+    )
+    if args.no_etl:
+        return
+    CONSOLE.print("[dim]Pokrećem ETL nad najnovijim Goodreads exportom...[/dim]")
+    result = run_etl(
+        csv_path=output_path,
+        allow_api=args.allow_openlibrary,
+        settings=settings,
+    )
+    CONSOLE.print(
+        f"[green]Sync + ETL završeni.[/green] Knjige: {result['book_count']} · "
+        f"Baza: {result['database_path']}"
+    )
+
+
 def main() -> None:
     """Run the command-line interface."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     parser = build_parser()
     args = parser.parse_args()
     logging.basicConfig(
@@ -147,11 +213,12 @@ def main() -> None:
         "etl": command_etl,
         "kpis": command_kpis,
         "recommend": command_recommend,
+        "import-goodreads": command_import_goodreads,
     }
     try:
         commands[args.command](args)
-    except (FileNotFoundError, ValueError) as exc:
-        CONSOLE.print(f"[red]Greška:[/red] {exc}", file=sys.stderr)
+    except (FileNotFoundError, ValueError, requests.RequestException) as exc:
+        ERROR_CONSOLE.print(f"[red]Greška:[/red] {exc}")
         raise SystemExit(2) from exc
 
 

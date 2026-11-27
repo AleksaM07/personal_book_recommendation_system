@@ -96,6 +96,7 @@ class OpenLibraryClient:
 
     def search(self, query: str, limit: int = 50) -> list[dict[str, Any]]:
         """Search for recommendation candidates."""
+        LOGGER.info("Searching Open Library for recommendation candidates")
         payload = self._get(
             "/search.json",
             {"q": query, "fields": SEARCH_FIELDS, "limit": min(limit, 100)},

@@ -40,6 +40,29 @@ Kontakt se šalje samo u `User-Agent` zaglavlju; ne upisuje se u bazu ili log.
 
 ## Pokretanje
 
+### Najnovije stanje sa Goodreads-a
+
+Goodreads je ugasio developer API, a od oktobra 2026. i RSS police. Jedini
+podržani kompletan izvor je korisnički CSV export:
+
+1. Otvori `https://www.goodreads.com/review/import`.
+2. Klikni **Export Library** i sačekaj da Goodreads napravi fajl.
+3. Preuzmi CSV, pa prosledi njegovu putanju:
+
+```powershell
+books import-goodreads "C:\Users\aleks\Downloads\goodreads_library_export.csv" --allow-openlibrary
+```
+
+Komanda validira export, kopira ga u `data/raw/goodreads_latest.csv`, obogaćuje
+samo nove ISBN-ove iz postojećeg Open Library cache-a/API-ja i automatski pokreće
+ceo ETL. Originalni fajl u `Downloads` ostaje nepromenjen.
+
+Samo validacija i projektni snapshot, bez ETL-a:
+
+```powershell
+books import-goodreads "C:\putanja\do\exporta.csv" --no-etl
+```
+
 Prvi lokalni ETL bez mreže:
 
 ```powershell
